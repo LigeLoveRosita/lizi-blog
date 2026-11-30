@@ -15,6 +15,8 @@ export interface Props {
 const { class: className } = Astro.props;
 
 const enabled = Boolean(commentConfig?.serverURL);
+// 网址栏默认预填本站链接（astro.config.mjs 的 site）
+const defaultLink = import.meta.env.SITE;
 ---
 
 {enabled && (
@@ -30,22 +32,129 @@ const enabled = Boolean(commentConfig?.serverURL);
 )}
 
 <style>
+    /* Waline v3 全部颜色都是 CSS 变量，覆盖即可跟随站点主题与明暗模式 */
     #waline-container {
+        --waline-font-size: 0.9375rem;
         --waline-theme-color: var(--primary);
         --waline-active-color: var(--primary);
+        --waline-badge-color: var(--primary);
+        --waline-code-bg-color: var(--codeblock-bg);
+
+        --waline-color: rgba(0, 0, 0, 0.75);
+        --waline-dark-grey: rgba(0, 0, 0, 0.55);
+        --waline-light-grey: rgba(0, 0, 0, 0.45);
+        --waline-bg-color: var(--card-bg);
+        --waline-bg-color-light: rgba(0, 0, 0, 0.04);
+        --waline-bg-color-hover: rgba(0, 0, 0, 0.08);
+        --waline-border-color: rgba(0, 0, 0, 0.12);
+        --waline-disable-bg-color: rgba(0, 0, 0, 0.04);
+        --waline-disable-color: rgba(0, 0, 0, 0.35);
+        --waline-info-bg-color: rgba(0, 0, 0, 0.05);
+        --waline-info-color: rgba(0, 0, 0, 0.45);
+        --waline-bq-color: rgba(0, 0, 0, 0.06);
+        --waline-box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
     }
-    html.dark #waline-container {
-        --waline-bgcolor: transparent;
-        --waline-bgcolor1: rgba(255, 255, 255, 0.05);
-        --waline-bgcolor2: rgba(255, 255, 255, 0.08);
+
+    :global(html.dark) #waline-container {
+        --waline-white: #fff;
         --waline-color: rgba(255, 255, 255, 0.85);
-        --waline-border-color: rgba(255, 255, 255, 0.1);
+        --waline-dark-grey: rgba(255, 255, 255, 0.65);
+        --waline-light-grey: rgba(255, 255, 255, 0.45);
+        --waline-bg-color: var(--card-bg);
+        --waline-bg-color-light: rgba(255, 255, 255, 0.06);
+        --waline-bg-color-hover: rgba(255, 255, 255, 0.1);
+        --waline-border-color: rgba(255, 255, 255, 0.12);
+        --waline-disable-bg-color: rgba(255, 255, 255, 0.06);
+        --waline-disable-color: rgba(255, 255, 255, 0.35);
+        --waline-info-bg-color: rgba(255, 255, 255, 0.06);
+        --waline-info-color: rgba(255, 255, 255, 0.45);
+        --waline-bq-color: rgba(255, 255, 255, 0.08);
+        --waline-box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    /* ---- 结构样式对齐站内控件 ---- */
+
+    /* 评论输入面板：站点风格的圆角浅底大输入框（无边框） */
+    #waline-container :global(.wl-panel) {
+        margin: 0;
+        border: none;
+        border-radius: 0.75rem;
+        background: var(--waline-bg-color-light);
+    }
+
+    #waline-container :global(.wl-header input) {
+        font-size: 0.8125rem;
+    }
+
+    #waline-container :global(.wl-editor) {
+        font-size: 0.9375rem;
+    }
+
+    /* 输入区透明 + 聚焦时主色描边，和站内表单（focus:ring-2）一致 */
+    #waline-container :global(.wl-editor),
+    #waline-container :global(.wl-input) {
+        background: transparent;
+        border-radius: 0.5rem;
+    }
+
+    #waline-container :global(.wl-editor:focus),
+    #waline-container :global(.wl-input:focus) {
+        background: transparent;
+        box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    /* 按钮对齐站点 rounded-lg + font-bold + 按压缩放 */
+    #waline-container :global(.wl-btn) {
+        border-radius: 0.5rem;
+        font-weight: 700;
+    }
+
+    #waline-container :global(.wl-btn.primary) {
+        border-color: var(--primary);
+        background: var(--primary);
+    }
+
+    #waline-container :global(.wl-btn.primary:active) {
+        transform: scale(0.95);
+    }
+
+    /* 长评论“展开”遮罩在暗色下不再发白 */
+    :global(html.dark) #waline-container :global(.wl-content.expand)::before {
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0), var(--card-bg));
+    }
+
+    :global(html.dark) #waline-container :global(.wl-content.expand)::after {
+        background: var(--card-bg);
+        color: rgba(255, 255, 255, 0.6);
+    }
+
+    /* gif 面板里图片的白色描边在暗色下换掉 */
+    :global(html.dark) #waline-container :global(.wl-gif-popup img) {
+        border-color: rgba(255, 255, 255, 0.1);
     }
 </style>
 
-<script define:vars={{ serverURL: commentConfig?.serverURL ?? "" }}>
+<script define:vars={{ serverURL: commentConfig?.serverURL ?? "", defaultLink }}>
     (function () {
         let inited = false;
+
+        // 网址栏默认填本站链接：访客没填过个人信息时播种默认值，
+        // 已填过（localStorage 有记录）则完全尊重用户自己的数据。
+        function seedDefaultMeta() {
+            if (!defaultLink) return;
+            let saved = null;
+            try {
+                saved = JSON.parse(localStorage.getItem("WALINE_USER_META") || "null");
+            } catch (e) { /* 忽略损坏的数据 */ }
+            if (saved && typeof saved === "object") {
+                if (!saved.link) {
+                    saved.link = defaultLink;
+                    try { localStorage.setItem("WALINE_USER_META", JSON.stringify(saved)); } catch (e) {}
+                }
+            } else if (saved === null || saved === undefined) {
+                try { localStorage.setItem("WALINE_USER_META", JSON.stringify({ nick: "", mail: "", link: defaultLink })); } catch (e) {}
+            }
+        }
 
         function loadCss() {
             if (document.querySelector('link[data-waline]')) return;
@@ -60,6 +169,7 @@ const enabled = Boolean(commentConfig?.serverURL);
             const el = document.getElementById("waline-container");
             if (!el || inited || !serverURL) return;
             inited = true;
+            seedDefaultMeta();
             loadCss();
             import("/assets/waline/waline.js")
                 .then((Waline) => {

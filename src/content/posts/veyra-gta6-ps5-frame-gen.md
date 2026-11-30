@@ -129,6 +129,12 @@ HDR 没配对。链路里只要有一个环节不支持 HDR，就全程关掉 HD
 2. **补帧 ≠ 提性能。** 游戏依然按 30 帧在跑，你只是让画面看起来更连续。手感和画质上限都在 PS5 那边。
 3. **成本不低。** 一块支持 4K 的采集卡加一张高端显卡，价格可能已经超过 PS5 Pro 本身。先想清楚是为了顺滑，还是为了数字。
 
+## 下载
+
+- [GitHub：Likely7/Veyra-NRVideo](https://github.com/Likely7/Veyra-NRVideo)
+- [百度网盘（提取码 d4va）](https://pan.baidu.com/s/12vrI2FS2CJ2qVjEiB65UgQ?pwd=d4va)
+- [夸克网盘](https://pan.quark.cn/s/fba3e7056dae#/list/share)
+
 ---
 
 相关链接：
