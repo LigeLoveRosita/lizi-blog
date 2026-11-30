@@ -1,6 +1,7 @@
 ---
 title: Veyra 如何给 GTA6 在 PS5 上帧生成（需要采集卡）
 published: 2026-11-16
+updated: 2026-11-30
 description: 用采集卡把 PS5 的 GTA6 画面送进 PC，再用 Veyra 实时超分 + 补帧到 120 帧：链路、硬件清单、设置顺序和延迟代价。
 tags: [Veyra, GTA6, 采集卡, 帧生成, PS5]
 category: 游戏优化
